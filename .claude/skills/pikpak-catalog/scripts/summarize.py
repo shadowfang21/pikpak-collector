@@ -5,7 +5,7 @@ Works offline and writes output/catalog.xlsx and output/unique_files.csv.
 
 Only the code (e.g. SSIS-001) is taken from a file name. Title, actresses,
 series, maker and date all come from the database, a SQLite copy of the public
-R18.dev dump (PIKPAK_DB in .env). Codes it does not have are listed separately;
+R18.dev dump (PIKPAK_DB in .env, built by update_database.py). Codes it does not have are listed separately;
 nothing is guessed from file or folder names.
 """
 
@@ -68,7 +68,7 @@ NEEDED = {
 def open_database(path):
     if not path or not Path(path).is_file():
         sys.exit(f"DATABASE ERROR: 找不到資料庫 {path or '(PIKPAK_DB 未設定)'}\n"
-                 "請把解壓後的 .sqlite 檔路徑填入 .env 的 PIKPAK_DB。（本次未寫入任何輸出）")
+                 "請在 .env 設定 PIKPAK_DB=r18.sqlite，並先執行 update_database.py。（本次未寫入任何輸出）")
     db = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True)
     try:
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','view')")}

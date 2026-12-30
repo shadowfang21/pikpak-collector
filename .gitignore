@@ -5,3 +5,4 @@ __pycache__/
 *.sqlite
 *.sqlite.tar.gz
 *.skill
+*.part

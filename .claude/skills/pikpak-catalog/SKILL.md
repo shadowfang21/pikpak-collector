@@ -5,15 +5,16 @@ description: 列出 PikPak 分享連結（mypikpak.com/s/...，或轉址到它�
 
 # PikPak catalog
 
-Two scripts, run in order from the user's working folder. That folder holds
+Three scripts, run in order from the user's working folder. That folder holds
 `.env`, the database and `output/`; the skill folder holds only code.
 
 | Step | Script | Needs | Writes to `output/` |
 |---|---|---|---|
 | 1. List files | `scripts/pikpak_collector.py` | network, `PIKPAK_TOKEN` | `files.csv`, `files.json`, `summary.json`, `state.json` |
-| 2. Look up and organise | `scripts/summarize.py` | step 1's `files.json`, `PIKPAK_DB` (offline) | `catalog.xlsx`, `unique_files.csv` |
+| 2. Refresh the database | `scripts/update_database.py` | network, `curl` | `PIKPAK_DB` in the working folder, not `output/` |
+| 3. Look up and organise | `scripts/summarize.py` | step 1's `files.json`, `PIKPAK_DB` (offline) | `catalog.xlsx`, `unique_files.csv` |
 
-Only listings are read. Neither script downloads or changes PikPak files.
+Only listings are read. No script downloads or changes PikPak files.
 
 ## Setup
 
@@ -24,14 +25,14 @@ Only listings are read. Neither script downloads or changes PikPak files.
 4. Ask the user to fill in `PIKPAK_TOKEN` themselves. The token can also write and
    delete files, so do not ask for it in chat, print it, or display `.env`. To see
    whether it is set, check only that the value is non-empty.
-5. For step 2, `PIKPAK_DB` is the path of an unpacked `.sqlite` copy of the R18.dev
-   dump, from https://github.com/hzx123znn/r18-local-index/releases (about 550 MB).
-   Let the user download it, or get their approval first.
+5. `PIKPAK_DB` is where step 2 keeps the database (about 400 MB). It is built from
+   R18.dev's official dump, published every Tuesday (about 270 MB to download).
 
 ## Run
 
 ```powershell
 python <skill>/scripts/pikpak_collector.py
+python <skill>/scripts/update_database.py
 python <skill>/scripts/summarize.py
 ```
 
@@ -58,7 +59,10 @@ The script compares its totals with PikPak's own. Report `match`, and point out
 `DIFFERENT`. PikPak's item count includes subfolders, so it is higher than the
 number of files.
 
-**Step 2:** only the code comes from the file name; everything else comes from the
+**Step 2:** downloads only when R18.dev has a newer dump; `UPDATE FAILED` leaves the
+old database in place, so step 3 can still run. Say that its data is older.
+
+**Step 3:** only the code comes from the file name; everything else comes from the
 database. Codes not found are on the sheet 查無資料. Leave them there rather than
 guessing titles or actresses from file or folder names, which are too inconsistent.
 Report the hit rate from the 總覽 sheet.
@@ -68,10 +72,12 @@ Report the hit rate from the 總覽 sheet.
 - A 備註 about several makers means the code is ambiguous and needs the user's check.
 - Files with the same hash are one video. Different hashes under one code are kept
   as versions; which to keep is the user's decision.
-- Close `catalog.xlsx` in Excel before running step 2 again.
+- Close `catalog.xlsx` in Excel before running step 3 again.
 
 ## Limits
 
 - If a site is blocked by the network (for example a company filter), say so and
   stop. Do not work around the block or keep probing connections.
+- The database covers titles sold on DMM/FANZA. MGS-only codes (259LUXU, 300MIUM,
+  200GANA, SIRO, 390JAC ...) are mostly absent, and a newer dump does not add them.
 - Shares that need a passcode are not supported.
